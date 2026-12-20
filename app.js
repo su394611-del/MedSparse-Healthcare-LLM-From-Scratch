@@ -35,7 +35,7 @@
 
   async function loadMermaid() {
     if (!mermaidPromise) {
-      mermaidPromise = import('https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs').then(module => {
+      mermaidPromise = import('./vendor/mermaid-11.17.2/mermaid.esm.min.mjs').then(module => {
         const mermaid = module.default;
         mermaid.initialize({
           startOnLoad: false,
