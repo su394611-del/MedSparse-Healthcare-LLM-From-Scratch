@@ -171,4 +171,8 @@ data/                                Byte tokenizer and synthetic fixtures for t
 
 **Status:** The 38.8M configuration was trained through all three stages above with live Hugging Face data (Stage 3 on a single consumer-grade GPU), and the released checkpoints are evaluated in [`eval/`](eval/). The small-model two-stage CPU smoke test and the automated tests in `tests/` pass. Multi-GPU FSDP2 training, billion-parameter training and full 1M-token context have NOT been run. This is a runnable, research-grade training codebase, not production software.
 
+## Technical report
+
+Shukla, S. (2026). *MedSparse Healthcare: A Sparse Mixture-of-Experts Medical Language Model Trained from Scratch on Consumer Hardware*. Zenodo. [zenodo.org/records/24529096](https://zenodo.org/records/24529096) · DOI [10.5281/zenodo.24529096](https://doi.org/10.5281/zenodo.24529096) · ORCID [0009-0008-1660-1544](https://orcid.org/0009-0008-1660-1544)
+
 This project is licensed under the [Apache License, Version 2.0](LICENSE). © 2026 Sudhanshu Shukla.
