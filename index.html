@@ -12,7 +12,7 @@
   <link rel="canonical" href="https://su394611-del.github.io/MedSparse-Healthcare-LLM-From-Scratch/">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <script src="/assets/embed-mode.js"></script>
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=20261230-diagrams">
   <title>MedSparse Healthcare LLM from Scratch | Sudhanshu Shukla</title>
 <link rel="author" href="https://su394611-del.github.io/sudhanshu-shukla/">
   <meta property="og:type" content="website">
@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="ss-try-styles.css">
 <link rel="stylesheet" href="model-eval-styles.css">
 <meta property="og:site_name" content="Sudhanshu Shukla's AI Lab">
-<!-- ailab:head:start --><script defer src="/assets/vue-3.5.13.global.prod.js"></script><link rel="stylesheet" href="/assets/ailab-chrome.css?v=20261223-p16"><script src="/assets/ailab-chrome.js?v=20261223-p16" defer></script><script defer src="/assets/privacy.js?v=20261124-consent2"></script><link rel="alternate" type="application/rss+xml" title="Sudhanshu Shukla’s AI Lab" href="https://su394611-del.github.io/feed.xml"><!-- ailab:head:end --><script defer src="./app.js?v=20261220-selfhost"></script>
+<!-- ailab:head:start --><script defer src="/assets/vue-3.5.13.global.prod.js"></script><link rel="stylesheet" href="/assets/ailab-chrome.css?v=20261223-p16"><script src="/assets/ailab-chrome.js?v=20261223-p16" defer></script><script defer src="/assets/privacy.js?v=20261124-consent2"></script><link rel="alternate" type="application/rss+xml" title="Sudhanshu Shukla’s AI Lab" href="https://su394611-del.github.io/feed.xml"><!-- ailab:head:end --><script defer src="./app.js?v=20261230-diagrams"></script>
 <link rel="stylesheet" href="page-details.css">
 <link rel="stylesheet" href="evaluation-chart.css">
 <link rel="stylesheet" href="/oncotrace/page.css">
@@ -37,6 +37,8 @@
 <meta name="twitter:description" content="MedSparse Healthcare by Sudhanshu Shukla is a 38.8M-parameter sparse language model built in PyTorch. Compare three checkpoints and try them in your browser.">
 <meta name="twitter:image" content="https://su394611-del.github.io/assets/social-preview.png">
 <meta name="twitter:image:alt" content="Sudhanshu Shukla's AI Lab — AI and Generative AI engineering and research">
+<link rel="stylesheet" href="/assets/diagrams/diagrams.css?v=20261230-1">
+<script defer src="/assets/diagrams/view.js?v=20261230-1"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -349,7 +351,7 @@ The authors declare that the study of the study, the study is a role of the manu
         <button type="button" role="tab" id="diagram-tab-lifecycle" data-diagram="lifecycle" aria-controls="diagram-render" aria-selected="false" tabindex="-1">Training lifecycle</button>
       </div><div class="diagram-actions"><a id="diagram-download" href="./diagrams/High-Level-Architecture.mmd" download>Download .mmd ↧</a><button type="button" id="copy-diagram-button" @click="copyDiagram">Copy source</button></div></div>
       <div class="diagram-details"><h3 id="diagram-title">High-Level Architecture</h3><p id="diagram-description">Biomedical datasets, audited tokenizer, random-initialized pretraining, full medical SFT, MIRIAD SFT and validation.</p></div>
-      <div class="diagram-render" id="diagram-render" role="tabpanel" aria-labelledby="diagram-tab-hld" tabindex="0" aria-live="polite"><p class="diagram-message" id="diagram-message">Loading architecture diagram…</p><div id="diagram-svg" role="img" aria-label="Rendered Mermaid.js architecture diagram"></div></div>
+      <div class="diagram-render" id="diagram-render" role="tabpanel" aria-labelledby="diagram-tab-hld"><p class="diagram-message" id="diagram-message">Loading architecture diagram…</p><div id="diagram-svg"></div></div>
       <details class="diagram-source-details"><summary>View the editable Mermaid.js source</summary><pre id="diagram-source">Select a diagram to load its source.</pre></details>
       <p class="diagram-help" id="diagram-help" role="status">Mermaid.js diagrams load when connected to the internet. Direct source files remain available.</p>
       </div>
