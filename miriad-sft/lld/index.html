@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; script-src-attr 'none'; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; worker-src 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#070e1c"/>
+<meta name="author" content="Sudhanshu Shukla"/>
+<meta name="description" content="Low-level design of MedSparse MIRIAD SFT: configuration, parameter count, attention, sparse experts, training settings and checkpoint files."/>
+<link rel="canonical" href="https://su394611-del.github.io/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/lld/"/>
+<meta property="og:type" content="article"/>
+<meta property="og:url" content="https://su394611-del.github.io/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/lld/"/>
+<meta property="og:title" content="MedSparse MIRIAD SFT Low-Level Design | Sudhanshu Shukla"/>
+<meta property="og:description" content="Low-level design of MedSparse MIRIAD SFT: configuration, parameter count, attention, sparse experts, training settings and checkpoint files."/>
+<meta property="og:image" content="https://su394611-del.github.io/assets/social-preview.png"/>
+<title>MedSparse MIRIAD SFT Low-Level Design | Sudhanshu Shukla</title>
+<meta property="article:author" content="https://su394611-del.github.io/sudhanshu-shukla/">
+<link rel="author" href="https://su394611-del.github.io/sudhanshu-shukla/">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"/>
+<meta property="og:site_name" content="Sudhanshu Shukla's AI Lab">
+<meta property="og:image:alt" content="Sudhanshu Shukla&#x27;s AI Lab: AI and generative AI engineering and research">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MedSparse MIRIAD SFT Low-Level Design | Sudhanshu Shukla">
+<meta name="twitter:description" content="Low-level design of MedSparse MIRIAD SFT: configuration, parameter count, attention, sparse experts, training settings and checkpoint files.">
+<meta name="twitter:image" content="https://su394611-del.github.io/assets/social-preview.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://su394611-del.github.io/#author","name":"Sudhanshu Shukla","url":"https://su394611-del.github.io/sudhanshu-shukla/","sameAs":["https://www.linkedin.com/in/sudhanshu4284","https://github.com/su394611-del","https://huggingface.co/sudhanshu42844","https://dev.to/sudhanshu_shukla_b32404a1","https://orcid.org/0009-0008-1660-1544","https://scholar.google.com/citations?user=NCgVQ3QAAAAJ"],"givenName":"Sudhanshu","familyName":"Shukla","identifier":{"@type":"PropertyValue","propertyID":"ORCID","value":"0009-0008-1660-1544","url":"https://orcid.org/0009-0008-1660-1544"},"mainEntityOfPage":{"@id":"https://su394611-del.github.io/sudhanshu-shukla/#webpage"},"jobTitle":"AI solutions architect"},{"@type":"WebSite","@id":"https://su394611-del.github.io/#website","name":"Sudhanshu Shukla's AI Lab","url":"https://su394611-del.github.io/","inLanguage":"en","creator":{"@id":"https://su394611-del.github.io/#author"}},{"@type":"WebPage","@id":"https://su394611-del.github.io/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/lld/#webpage","url":"https://su394611-del.github.io/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/lld/","name":"MedSparse MIRIAD SFT Low-Level Design | Sudhanshu Shukla","description":"Low-level design of MedSparse MIRIAD SFT: configuration, parameter count, attention, sparse experts, training settings and checkpoint files.","isPartOf":{"@id":"https://su394611-del.github.io/#website"},"author":{"@id":"https://su394611-del.github.io/#author"},"inLanguage":"en","mainEntity":{"@id":"https://su394611-del.github.io/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/lld/#article"},"breadcrumb":{"@id":"https://su394611-del.github.io/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/lld/#breadcrumb"}},{"@type":"TechArticle","name":"MedSparse MIRIAD SFT Low-Level Design","url":"https://su394611-del.github.io/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/lld/","description":"Low-level design of MedSparse MIRIAD SFT: configuration, parameter count, attention, sparse experts, training settings and checkpoint files.","inLanguage":"en","author":{"@id":"https://su394611-del.github.io/#author"},"headline":"MedSparse MIRIAD SFT Low-Level Design","image":"https://su394611-del.github.io/assets/social-preview.png","@id":"https://su394611-del.github.io/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/lld/#article","mainEntityOfPage":{"@id":"https://su394611-del.github.io/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/lld/#webpage"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"AI Lab","item":"https://su394611-del.github.io/"},{"@type":"ListItem","position":2,"name":"MedSparse Healthcare LLM","item":"https://su394611-del.github.io/MedSparse-Healthcare-LLM-From-Scratch/"},{"@type":"ListItem","position":3,"name":"Low-level design","item":"https://su394611-del.github.io/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/lld/"}],"@id":"https://su394611-del.github.io/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/lld/#breadcrumb"}]}</script>
+<!-- ailab:head:start --><script defer src="/assets/vue-3.5.13.global.prod.js"></script><link rel="stylesheet" href="/assets/ailab-chrome.css?v=20261223-p16"><script src="/assets/ailab-chrome.js?v=20261223-p16" defer></script><script defer src="/assets/privacy.js?v=20261124-consent2"></script><link rel="alternate" type="application/rss+xml" title="Sudhanshu Shukla’s AI Lab" href="https://su394611-del.github.io/feed.xml"><!-- ailab:head:end -->
+<link rel="stylesheet" href="/assets/diagrams/page.css?v=20261230-3">
+<link rel="stylesheet" href="/assets/diagrams/diagrams.css?v=20261230-1">
+<script defer src="/assets/diagrams/view.js?v=20261230-1"></script>
+<script defer src="/assets/diagrams/diagrams.js?v=20261230-1"></script>
+</head>
+<body class="ailab-page">
+<!-- ailab:header:start --><a class="ailab-skip" href="#ailab-content">Skip to content</a><header class="ailab-header ailab-sticky" id="ailab-top"><div class="ailab-wrap ailab-bar"><a class="ailab-brand" href="/" aria-label="Sudhanshu Shukla AI Lab · GenAI Engineering home"><span class="ailab-mark" aria-hidden="true">SS</span><span class="ailab-brand-text"><strong>Sudhanshu Shukla</strong> <small>AI Lab · GenAI Engineering</small></span></a><nav class="ailab-nav" aria-label="AI Lab"><details class="ailab-dd"><summary class="ailab-link">Projects<svg class="ailab-chev" aria-hidden="true" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary><div class="ailab-dd-panel"><div class="ailab-dd-grid"><div><div class="ailab-dd-group"><p class="ailab-group-label">Model training</p><ul><li><a class="ailab-proj" href="/MedSparse-Healthcare-LLM-From-Scratch/" aria-current="page">MedSparse Healthcare LLM<small>38.8M sparse MoE, trained from scratch</small></a></li><li><a class="ailab-proj" href="/Pre-training-and-Fine-tuning/">LLM Fine-Tuning &amp; Preference Optimization<small>LoRA, SFT, DPO and ORPO</small></a></li><li><a class="ailab-proj" href="/Distributed-Data-Parallel-Processing/">Distributed LLM Training with PyTorch DDP<small>torchrun, Gloo/NCCL, LoRA</small></a></li><li><a class="ailab-proj" href="/LLM-from-scratch/">Transformer Encoder from Scratch<small>Hand-built attention in PyTorch</small></a></li><li><a class="ailab-proj" href="/Full-Fine-Training-Pre-Training-Mid-Training/">DistilBERT Full vs. Frozen Fine-Tuning<small>Full encoder vs head-only training</small></a></li><li><a class="ailab-proj" href="/Transformers-Training/">Transformer Training &amp; Model Evaluation<small>DistilBERT classification walkthrough</small></a></li><li><a class="ailab-proj" href="https://huggingface.co/sudhanshu42844/my-tiny-llm" target="_blank" rel="noopener noreferrer">Tiny GPT-Style Language Model<span class="ailab-ext" aria-hidden="true"> ↗</span><small>1.06M parameters, on Hugging Face</small></a></li><li><a class="ailab-proj" href="https://huggingface.co/sudhanshu42844/medsparse-healthcare-miriad-sft" target="_blank" rel="noopener noreferrer">MedSparse MIRIAD SFT<span class="ailab-ext" aria-hidden="true"> ↗</span><small>Medical Q&amp;A checkpoint, on Hugging Face</small></a></li></ul></div></div><div><div class="ailab-dd-group"><p class="ailab-group-label">Retrieval &amp; RAG</p><ul><li><a class="ailab-proj" href="/RAG-service/">Multi-Tenant RAG Service<small>Qdrant, FastAPI, tenant isolation</small></a></li></ul></div><div class="ailab-dd-group"><p class="ailab-group-label">Research projects</p><ul><li><a class="ailab-proj" href="/oncotrace/">MedSparse OncoTrace<small>Launched on 7 December 2026</small></a></li><li><a class="ailab-proj" href="/Code-Mind-V2/">CodeMind V2<small>Source-available, 23 December 2026</small></a></li><li><a class="ailab-proj" href="/codemind/">CodeMind<small>Coding model</small></a></li></ul></div><div class="ailab-dd-group"><p class="ailab-group-label">Agents &amp; MCP</p><ul><li><a class="ailab-proj" href="/Multi-agents-using-LangGraph/">Multi-Agent Workflows with LangGraph<small>StateGraph, reducers, subgraphs</small></a></li><li><a class="ailab-proj" href="/Stock-market-trading-Application-using-MCP-langchain-langgraph/">MCP &amp; LangGraph Market Simulation<small>MCP servers and a ReAct tool loop</small></a></li></ul></div><div class="ailab-dd-group"><p class="ailab-group-label">Inference &amp; scale</p><ul><li><a class="ailab-proj" href="/Parallel-LLM-Inference/">Parallel LLM Batch Inference<small>Per-GPU replicas, ordered JSONL</small></a></li></ul></div></div></div><a class="ailab-dd-all" href="/#projects">Browse all 15 projects <span aria-hidden="true">→</span></a></div></details><a class="ailab-link" href="/research/">Research</a><a class="ailab-link" href="/oncotrace/">MedSparse OncoTrace</a><details class="ailab-dd ailab-dd-sm" data-menu="codemind"><summary class="ailab-link">CodeMind<svg class="ailab-chev" aria-hidden="true" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary><div class="ailab-dd-panel"><ul><li><a class="ailab-proj" href="/Code-Mind-V2/">CodeMind V2<small>Source-available, 23 December 2026</small></a></li><li><a class="ailab-proj" href="/Code-Mind/">CodeMind V1<small>Offline completion, setup and results</small></a></li><li><a class="ailab-proj" href="/codemind/">CodeMind overview<small>Compare V1 and V2</small></a></li></ul></div></details><a class="ailab-link" href="/playground/">Playground</a><a class="ailab-link" href="/contact.html">Contact</a><a class="ailab-gh" href="https://github.com/su394611-del" target="_blank" rel="noopener noreferrer"><svg class="ailab-ico" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .9C5.86.9.9 5.88.9 12.03c0 4.92 3.19 9.1 7.62 10.57.56.1.76-.24.76-.54v-2.11c-3.1.67-3.76-1.32-3.76-1.32-.5-1.28-1.24-1.62-1.24-1.62-1.02-.7.08-.68.08-.68 1.13.08 1.73 1.16 1.73 1.16 1.01 1.73 2.65 1.23 3.3.94.1-.73.39-1.23.72-1.52-2.47-.28-5.07-1.24-5.07-5.5 0-1.21.44-2.19 1.15-2.96-.12-.28-.5-1.4.11-2.91 0 0 .94-.3 3.06 1.13a10.67 10.67 0 0 1 5.58 0c2.12-1.44 3.05-1.13 3.05-1.13.61 1.51.23 2.63.11 2.91.72.77 1.15 1.75 1.15 2.97 0 4.26-2.6 5.21-5.08 5.49.4.35.75 1.04.75 2.1v3.12c0 .3.2.65.77.54 4.42-1.48 7.6-5.65 7.6-10.56C23.1 5.88 18.14.9 12 .9Z"/></svg><span>GitHub</span><span aria-hidden="true">↗</span></a></nav><details class="ailab-menu"><summary><svg class="ailab-menu-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path class="ailab-burger" d="M2 4h12M2 8h12M2 12h12"/><path class="ailab-x" d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg><span>Menu</span></summary><nav class="ailab-menu-panel" aria-label="AI Lab menu"><p class="ailab-group-label">AI Lab</p><div class="ailab-menu-links"><a class="ailab-link" href="/">AI Lab home</a><a class="ailab-link" href="/#projects">All projects</a><a class="ailab-link" href="/research/">Research</a><a class="ailab-link" href="/oncotrace/">MedSparse OncoTrace</a><details class="ailab-sub" data-menu="codemind"><summary class="ailab-link">CodeMind<svg class="ailab-chev" aria-hidden="true" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary><div class="ailab-sub-panel"><ul><li><a class="ailab-proj" href="/Code-Mind-V2/">CodeMind V2<small>Source-available, 23 December 2026</small></a></li><li><a class="ailab-proj" href="/Code-Mind/">CodeMind V1<small>Offline completion, setup and results</small></a></li><li><a class="ailab-proj" href="/codemind/">CodeMind overview<small>Compare V1 and V2</small></a></li></ul></div></details><a class="ailab-link" href="/playground/">Playground</a><a class="ailab-link" href="/contact.html">Contact</a><a class="ailab-link" href="https://github.com/su394611-del" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a></div><p class="ailab-group-label">Projects</p><ul><li><a class="ailab-proj" href="/MedSparse-Healthcare-LLM-From-Scratch/" aria-current="page">MedSparse Healthcare LLM<small>38.8M sparse MoE, trained from scratch</small></a></li><li><a class="ailab-proj" href="/RAG-service/">Multi-Tenant RAG Service<small>Qdrant, FastAPI, tenant isolation</small></a></li><li><a class="ailab-proj" href="/Multi-agents-using-LangGraph/">Multi-Agent Workflows with LangGraph<small>StateGraph, reducers, subgraphs</small></a></li><li><a class="ailab-proj" href="/Pre-training-and-Fine-tuning/">LLM Fine-Tuning &amp; Preference Optimization<small>LoRA, SFT, DPO and ORPO</small></a></li><li><a class="ailab-proj" href="/Distributed-Data-Parallel-Processing/">Distributed LLM Training with PyTorch DDP<small>torchrun, Gloo/NCCL, LoRA</small></a></li><li><a class="ailab-proj" href="/Parallel-LLM-Inference/">Parallel LLM Batch Inference<small>Per-GPU replicas, ordered JSONL</small></a></li><li><a class="ailab-proj" href="/LLM-from-scratch/">Transformer Encoder from Scratch<small>Hand-built attention in PyTorch</small></a></li><li><a class="ailab-proj" href="/Full-Fine-Training-Pre-Training-Mid-Training/">DistilBERT Full vs. Frozen Fine-Tuning<small>Full encoder vs head-only training</small></a></li><li><a class="ailab-proj" href="/Transformers-Training/">Transformer Training &amp; Model Evaluation<small>DistilBERT classification walkthrough</small></a></li><li><a class="ailab-proj" href="/Stock-market-trading-Application-using-MCP-langchain-langgraph/">MCP &amp; LangGraph Market Simulation<small>MCP servers and a ReAct tool loop</small></a></li><li><a class="ailab-proj" href="https://huggingface.co/sudhanshu42844/my-tiny-llm" target="_blank" rel="noopener noreferrer">Tiny GPT-Style Language Model<span class="ailab-ext" aria-hidden="true"> ↗</span><small>1.06M parameters, on Hugging Face</small></a></li><li><a class="ailab-proj" href="https://huggingface.co/sudhanshu42844/medsparse-healthcare-miriad-sft" target="_blank" rel="noopener noreferrer">MedSparse MIRIAD SFT<span class="ailab-ext" aria-hidden="true"> ↗</span><small>Medical Q&amp;A checkpoint, on Hugging Face</small></a></li><li><a class="ailab-proj" href="/oncotrace/">MedSparse OncoTrace<small>Launched on 7 December 2026</small></a></li><li><a class="ailab-proj" href="/Code-Mind-V2/">CodeMind V2<small>Source-available, 23 December 2026</small></a></li><li><a class="ailab-proj" href="/codemind/">CodeMind<small>Coding model</small></a></li></ul></nav></details></div></header><!-- ailab:header:end -->
+<main id="ailab-content" tabindex="-1" class="cv doc">
+<p class="crumb"><a href="/MedSparse-Healthcare-LLM-From-Scratch/">MedSparse Healthcare LLM</a></p>
+<h1>MedSparse MIRIAD SFT low-level design</h1>
+<nav class="tabs" aria-label="Design pages"><a href="/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/flow/">Flow diagrams</a><a href="/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/hld/">High-level design</a><a href="/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/lld/" aria-current=page>Low-level design</a></nav>
+<article>
+<p>Settings, model internals, training loop and file formats for MedSparse MIRIAD SFT. See the <a href="/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/hld/">high-level design</a> for the reasons behind them and the <a href="/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/flow/">flow diagrams</a> for each process.</p>
+<h2 id="model-configuration">1. Model configuration</h2>
+<div class="tbl" tabindex="0" role="region" aria-label="Model configuration table"><table>
+<thead>
+<tr>
+<th scope="col">Setting</th>
+<th scope="col">Value</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vocab_size</code></td>
+<td>30,001</td>
+<td>Tokens in the medical BPE vocabulary</td>
+</tr>
+<tr>
+<td><code>hidden_size</code></td>
+<td>384</td>
+<td>Width of the model</td>
+</tr>
+<tr>
+<td><code>num_layers</code></td>
+<td>4</td>
+<td>Decoder blocks</td>
+</tr>
+<tr>
+<td><code>num_heads</code> / <code>num_kv_heads</code></td>
+<td>6 / 2</td>
+<td>Three query heads share each key and value head</td>
+</tr>
+<tr>
+<td><code>intermediate_size</code></td>
+<td>768</td>
+<td>Inner width of each expert</td>
+</tr>
+<tr>
+<td><code>num_experts</code> / <code>top_k</code></td>
+<td>4 / 2</td>
+<td>Each token uses 2 of 4 experts</td>
+</tr>
+<tr>
+<td><code>max_seq_len</code></td>
+<td>2,048</td>
+<td>Longest input the model accepts. MIRIAD training used 192 tokens</td>
+</tr>
+<tr>
+<td><code>attention_mode</code></td>
+<td><code>global</code></td>
+<td>Every layer sees all earlier tokens</td>
+</tr>
+<tr>
+<td><code>rope_theta</code></td>
+<td>1,000,000</td>
+<td>Base for rotary position encoding</td>
+</tr>
+<tr>
+<td><code>aux_loss_coef</code></td>
+<td>0.02</td>
+<td>Weight of the expert-balancing loss</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="parameter-count">2. Parameter count</h2>
+<div class="tbl" tabindex="0" role="region" aria-label="Parameter count table"><table>
+<thead>
+<tr>
+<th scope="col">Part</th>
+<th scope="col">Calculation</th>
+<th scope="col">Parameters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Token embedding</td>
+<td>30,001 × 384</td>
+<td>11,520,384</td>
+</tr>
+<tr>
+<td>Attention, 4 layers</td>
+<td>393,216 per layer</td>
+<td>1,572,864</td>
+</tr>
+<tr>
+<td>Router, 4 layers</td>
+<td>384 × 4 per layer</td>
+<td>6,144</td>
+</tr>
+<tr>
+<td>Experts, 4 layers</td>
+<td>4 × 3 × 384 × 768 per layer</td>
+<td>14,155,776</td>
+</tr>
+<tr>
+<td>RMSNorm</td>
+<td>2 per layer, plus 1 at the end</td>
+<td>3,456</td>
+</tr>
+<tr>
+<td>Output head</td>
+<td>384 × 30,001</td>
+<td>11,520,384</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td></td>
+<td><strong>38,779,008</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="class-structure">3. Class structure</h2>
+<div class="dia" tabindex="0" role="region" aria-label="Diagram: Class structure"><pre class="mermaid" data-label="Class structure diagram" data-w="1914" data-h="413">
+classDiagram
+    direction LR
+    class MixtralLM {
+        embed: 30,001 × 384
+        layers: 4 blocks
+        norm
+        lm_head: 384 × 30,001
+        forward(input_ids, labels, offset, past_key_values, use_cache)
+    }
+    class TransformerBlock {
+        attn_norm
+        ffn_norm
+        forward(x, offset, past, use_cache)
+    }
+    class GQAAttention {
+        q_proj: 6 heads
+        k_proj, v_proj: 2 heads
+        o_proj
+        forward(x, offset, past, use_cache)
+    }
+    class SparseMoE {
+        gate: 384 to 4
+        top_k = 2
+        forward(x) output and balancing loss
+    }
+    class SwiGLUExpert {
+        w1, w3: 384 to 768
+        w2: 768 to 384
+        forward(x)
+    }
+    class MedicalQAEngine {
+        model
+        tokenizer
+        from_directory(folder, device)
+        answer(question)
+    }
+    MedicalQAEngine o-- MixtralLM
+    MixtralLM *-- TransformerBlock : 4
+    TransformerBlock *-- GQAAttention
+    TransformerBlock *-- SparseMoE
+    SparseMoE *-- SwiGLUExpert : 4
+</pre></div>
+<h2 id="forward-pass">4. Forward pass</h2>
+<div class="dia" tabindex="0" role="region" aria-label="Diagram: Forward pass"><pre class="mermaid" data-label="Forward pass diagram" data-w="541" data-h="1551">
+flowchart TB
+    IN[&quot;Token IDs&lt;br/&gt;up to 192 in training&quot;] --&gt; EMB[&quot;Embedding&lt;br/&gt;384 numbers per token&quot;]
+    EMB --&gt; X
+    subgraph B[&quot;Decoder block, repeated 4 times&quot;]
+        X[&quot;Block input&quot;] --&gt; N1[&quot;RMSNorm&quot;]
+        N1 --&gt; AT[&quot;Grouped-query attention&lt;br/&gt;6 query heads, 2 key-value heads&quot;]
+        AT --&gt; A1[&quot;Add&quot;]
+        X --&gt; A1
+        A1 --&gt; N2[&quot;RMSNorm&quot;]
+        N2 --&gt; MO[&quot;Sparse mixture of experts&lt;br/&gt;2 of 4 per token&quot;]
+        MO --&gt; A2[&quot;Add&quot;]
+        A1 --&gt; A2
+    end
+    A2 --&gt; FN[&quot;Final RMSNorm&quot;]
+    FN --&gt; HD[&quot;Output head&lt;br/&gt;30,001 scores per token&quot;]
+    HD --&gt; CE[&quot;Cross-entropy&lt;br/&gt;answer and end token only&quot;]
+    CE --&gt; LS[&quot;Loss = cross-entropy&lt;br/&gt;+ 0.02 × balancing loss&quot;]
+    MO -. &quot;balancing loss,&lt;br/&gt;averaged over layers&quot; .-&gt; LS
+</pre></div>
+<h2 id="attention">5. Attention</h2>
+<div class="dia" tabindex="0" role="region" aria-label="Diagram: Attention"><pre class="mermaid" data-label="Attention diagram" data-w="592" data-h="796">
+flowchart TB
+    X[&quot;Normalized input&quot;] --&gt; Q[&quot;Queries&lt;br/&gt;6 heads of 64&quot;]
+    X --&gt; K[&quot;Keys&lt;br/&gt;2 heads of 64&quot;]
+    X --&gt; V[&quot;Values&lt;br/&gt;2 heads of 64&quot;]
+    Q --&gt; RQ[&quot;Rotary positions&quot;]
+    K --&gt; RK[&quot;Rotary positions&quot;]
+    RK --&gt; C[&quot;Add saved keys and values&lt;br/&gt;when generating&quot;]
+    V --&gt; C
+    C --&gt; RP[&quot;Repeat 3 times&lt;br/&gt;to match the 6 query heads&quot;]
+    RQ --&gt; SD[&quot;Causal attention&lt;br/&gt;earlier tokens only&quot;]
+    RP --&gt; SD
+    SD --&gt; O[&quot;Output projection&quot;]
+</pre></div>
+<h2 id="sparse-mixture-of-experts">6. Sparse mixture of experts</h2>
+<div class="dia" tabindex="0" role="region" aria-label="Diagram: Sparse mixture of experts"><pre class="mermaid" data-label="Sparse mixture of experts diagram" data-w="851" data-h="729">
+flowchart TB
+    X[&quot;Token&quot;] --&gt; G[&quot;Router&lt;br/&gt;score for each of 4 experts&quot;]
+    G --&gt; S[&quot;Softmax in 32-bit&quot;]
+    S --&gt; T[&quot;Pick the top 2&quot;]
+    T --&gt; W[&quot;Scale the 2 weights to add up to 1&quot;]
+    X --&gt; E[&quot;Run only the 2 chosen experts&lt;br/&gt;SwiGLU, inner width 768&quot;]
+    T --&gt; E
+    W --&gt; M[&quot;Weighted sum&quot;]
+    E --&gt; M
+    M --&gt; O[&quot;Output&quot;]
+    S --&gt; A[&quot;Balancing loss&quot;]
+    T --&gt; A
+</pre></div>
+<p>The balancing loss is 4 × Σ (average router probability × share of tokens) over the experts. It grows when a few experts take most of the tokens.</p>
+<h2 id="sequence-format">7. Sequence format</h2>
+<pre tabindex="0"><code>### System:
+Provide accurate educational medical information, and acknowledge uncertainty.
+
+### User:
+{question}
+
+### Assistant:
+{answer}&lt;eos&gt;
+</code></pre>
+<ul>
+<li><strong>Labels:</strong> only the answer and the end token count towards the loss. Prompt tokens get the label −100, which the loss ignores.</li>
+<li><strong>Long sequences:</strong> the prompt keeps up to half the 192-token window. The answer is shortened if needed, and the end token is always kept.</li>
+<li><strong>Skipped rows:</strong> rows with an empty question or answer, or with characters the tokenizer cannot read. The released run skipped 182 rows for that second reason.</li>
+</ul>
+<h2 id="training-settings">8. Training settings</h2>
+<div class="tbl" tabindex="0" role="region" aria-label="Training settings table"><table>
+<thead>
+<tr>
+<th scope="col">Setting</th>
+<th scope="col">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Starting weights</td>
+<td>MedSparse Medical SFT (Stage 2)</td>
+</tr>
+<tr>
+<td>Optimizer</td>
+<td>AdamW, weight decay 0.01, new at the start of this stage</td>
+</tr>
+<tr>
+<td>Learning rate</td>
+<td>2 × 10⁻⁵ after 100 warm-up steps, then constant</td>
+</tr>
+<tr>
+<td>Batch</td>
+<td>1 example × 4 accumulation steps</td>
+</tr>
+<tr>
+<td>Gradient clipping</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td>Precision</td>
+<td>32-bit, with gradient checkpointing</td>
+</tr>
+<tr>
+<td>Shuffling</td>
+<td>1,024-row buffer, seed 42</td>
+</tr>
+<tr>
+<td>Held-out papers</td>
+<td>about 2%, chosen by a hash of the paper ID</td>
+</tr>
+<tr>
+<td>Validation</td>
+<td>every 500 steps on 64 held-out pairs</td>
+</tr>
+<tr>
+<td>Released checkpoint</td>
+<td>step 1,507,000, about 6.03M examples, validation loss 2.19</td>
+</tr>
+<tr>
+<td>Shortened answers</td>
+<td>398,337 (6.6%)</td>
+</tr>
+</tbody>
+</table></div>
+<p>From step 834,250 to 834,500, the run used batches of 16, 16-bit precision and a learning rate of 4 × 10⁻⁵. It then returned to the settings above.</p>
+<h2 id="checkpoint-files">9. Checkpoint files</h2>
+<div class="tbl" tabindex="0" role="region" aria-label="Checkpoint files table"><table>
+<thead>
+<tr>
+<th scope="col">File</th>
+<th scope="col">Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model.safetensors</code></td>
+<td>Model weights</td>
+</tr>
+<tr>
+<td><code>model_config.json</code></td>
+<td>Model configuration</td>
+</tr>
+<tr>
+<td><code>tokenizer.json</code></td>
+<td>Tokenizer</td>
+</tr>
+<tr>
+<td><code>trainer_state.json</code></td>
+<td>Step, example counts, best validation loss and settings</td>
+</tr>
+<tr>
+<td><code>optimizer.pt</code></td>
+<td>Optimizer, random state and data position. Only in <code>step_*</code> folders, for resuming</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong><code>best/</code></strong> holds the model with the lowest validation loss.</li>
+<li><strong><code>step_*/</code></strong> folders can be resumed. The two newest are kept.</li>
+<li><strong>Weights and optimizer state</strong> are written to a temporary file, flushed to disk and then renamed.</li>
+<li><strong>Loading is strict.</strong> Any missing or extra weight stops the load with an error.</li>
+</ul>
+<p>The saved data position comes from the current script. The released run used an earlier version, so <a href="/MedSparse-Healthcare-LLM-From-Scratch/miriad-sft/hld/#known-limits">its data coverage is not verified</a>.</p>
+<p>Research use only. The model is not validated for clinical use.</p>
+<p>Sources: the <a target="_blank" rel="noopener noreferrer" href="https://github.com/su394611-del/MedSparse-Healthcare-LLM-From-Scratch/wiki/MIRIAD-SFT">MIRIAD SFT wiki page</a> and the <a target="_blank" rel="noopener noreferrer" href="https://github.com/su394611-del/OncoTrace/tree/main/MIRIAD_5_8M_Full_Parameter_SFT">training code</a>.</p>
+</article>
+</main>
+<!-- ailab:footer:start --><footer class="ailab-footer"><section class="ailab-wrap ailab-invite" data-nosnippet aria-labelledby="ailab-invite-title"><div class="ailab-invite-copy"><p class="ailab-group-label">Open to collaboration</p><h2 class="ailab-invite-title" id="ailab-invite-title">Let’s build the next experiment together</h2><p class="ailab-invite-text">I invite researchers, engineers, and open-source contributors worldwide to collaborate on AI research, from sparse Mixture-of-Experts models and retrieval to agents and efficient training on consumer-grade and cloud GPUs.</p><p class="ailab-invite-text">I welcome inquiries about AI/ML engineering and research roles.</p></div><div class="ailab-invite-actions"><a class="ailab-invite-cta is-primary" href="/contact.html">Propose a collaboration <span aria-hidden="true">→</span></a><a class="ailab-invite-cta" href="/contact.html">Recruiter inquiries <span aria-hidden="true">→</span></a></div></section><div class="ailab-wrap ailab-footer-grid" data-columns="2"><div class="ailab-footer-brand" data-nosnippet><a class="ailab-wordmark" href="/" aria-label="SS AI Lab home">SS <span aria-hidden="true">✳</span></a><p class="ailab-footer-about">Sudhanshu Shukla&#x27;s AI Lab: hands-on engineering and research on language models, retrieval, agents, training and inference.</p><p class="ailab-footer-note"><strong>Not medical advice</strong> or a clinically validated system. MedSparse Healthcare is a custom Mixtral-<em>inspired</em> sparse Mixture-of-Experts model, built and trained from scratch. It does not use or distribute official Mistral AI or Mixtral weights, and it is not affiliated with or endorsed by Mistral AI.</p></div><nav class="ailab-footer-col ailab-col-projects" aria-label="Projects"><p class="ailab-group-label">Projects</p><ul><li><a href="/MedSparse-Healthcare-LLM-From-Scratch/">MedSparse Healthcare LLM</a></li><li><a href="/RAG-service/">Multi-Tenant RAG Service</a></li><li><a href="/Multi-agents-using-LangGraph/">Multi-Agent Workflows with LangGraph</a></li><li><a href="/Pre-training-and-Fine-tuning/">LLM Fine-Tuning &amp; Preference Optimization</a></li><li><a href="/Distributed-Data-Parallel-Processing/">Distributed LLM Training with PyTorch DDP</a></li><li><a href="/Parallel-LLM-Inference/">Parallel LLM Batch Inference</a></li><li><a href="/LLM-from-scratch/">Transformer Encoder from Scratch</a></li><li><a href="/Full-Fine-Training-Pre-Training-Mid-Training/">DistilBERT Full vs. Frozen Fine-Tuning</a></li><li><a href="/Transformers-Training/">Transformer Training &amp; Model Evaluation</a></li><li><a href="/Stock-market-trading-Application-using-MCP-langchain-langgraph/">MCP &amp; LangGraph Market Simulation</a></li><li><a href="https://huggingface.co/sudhanshu42844/my-tiny-llm" target="_blank" rel="noopener noreferrer">Tiny GPT-Style Language Model<span class="ailab-ext" aria-hidden="true"> ↗</span></a></li><li><a href="https://huggingface.co/sudhanshu42844/medsparse-healthcare-miriad-sft" target="_blank" rel="noopener noreferrer">MedSparse MIRIAD SFT<span class="ailab-ext" aria-hidden="true"> ↗</span></a></li><li><a href="/oncotrace/">MedSparse OncoTrace</a></li><li><a href="/Code-Mind-V2/">CodeMind V2</a></li><li><a href="/codemind/">CodeMind</a></li></ul></nav><nav class="ailab-footer-col ailab-col-lab" aria-label="AI Lab pages"><p class="ailab-group-label">AI Lab</p><ul><li><a href="/">AI Lab home</a></li><li><a href="/research/">Research</a></li><li><a href="/playground/">Model playground</a></li><li><a href="/codemind/">CodeMind</a></li><li><a href="/Code-Mind-V2/">CodeMind V2</a></li><li><a href="/oncotrace/">MedSparse OncoTrace</a></li><li><a href="/sudhanshu-shukla/">About Sudhanshu Shukla</a></li><li><a href="/orcid/">ORCID and publications</a></li><li><a href="https://orcid.org/0009-0008-1660-1544" target="_blank" rel="noopener noreferrer">ORCID 0009-0008-1660-1544 <span aria-hidden="true">↗</span></a></li><li><a href="/contact.html">Contact</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></nav><nav class="ailab-footer-col" aria-label="Elsewhere"><p class="ailab-group-label">Elsewhere</p><ul><li><a href="https://github.com/su394611-del" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a></li><li><a href="https://huggingface.co/sudhanshu42844" target="_blank" rel="noopener noreferrer">Hugging Face <span aria-hidden="true">↗</span></a></li><li><a href="https://pypi.org/project/medsparse-playground/" target="_blank" rel="noopener noreferrer">PyPI: medsparse-playground <span aria-hidden="true">↗</span></a></li></ul></nav></div><div class="ailab-wrap ailab-footer-bottom"><p>© 2026 Sudhanshu Shukla. Source code is Apache-2.0 unless a repository says otherwise; see each repository for third-party notices.</p><div class="ailab-footer-actions"><span class="ailab-privacy-slot" data-privacy-settings></span><a class="ailab-top-link" href="/feed.xml" type="application/rss+xml"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="19" r="2" fill="currentColor"/><path d="M3 10a11 11 0 0 1 11 11M3 4a17 17 0 0 1 17 17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg> RSS Feed</a><a class="ailab-top-link" href="#ailab-top">Back to top <span aria-hidden="true">↑</span></a></div></div></footer><!-- ailab:footer:end -->
+</body>
+</html>
