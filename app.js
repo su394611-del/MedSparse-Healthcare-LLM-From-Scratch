@@ -99,13 +99,18 @@
       if (canvas) {
         const svg = new DOMParser().parseFromString(result.svg, 'image/svg+xml').documentElement;
         if (svg.localName !== 'svg') throw new Error('Invalid diagram image');
-        const bounds = svg.viewBox.baseVal;
-        svg.setAttribute('width', String(bounds.width));
-        svg.setAttribute('height', String(bounds.height));
-        const image = document.createElement('img');
-        image.alt = meta.title + ' diagram';
-        image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-        canvas.replaceChildren(image);
+        const view = document.createElement('div');
+        view.className = 'dia';
+        view.tabIndex = 0;
+        view.setAttribute('role', 'region');
+        view.setAttribute('aria-label', 'Diagram: ' + meta.title);
+        const drawing = document.importNode(svg, true);
+        drawing.setAttribute('role', 'group');
+        drawing.setAttribute('aria-label', meta.title + ' diagram');
+        view.append(drawing);
+        canvas.replaceChildren(view);
+        // Zoom, drag, full screen and highlighting, shared by all AI Lab sites.
+        window.diagramView?.(drawing, view, meta.title);
       }
       setStatus('');
       if (help) help.textContent = 'Rendered with Mermaid.js. Open “View the editable Mermaid.js source” or download the .mmd file.';
